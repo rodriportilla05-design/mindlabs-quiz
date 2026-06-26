@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧠 MindLabs - Informe Intelectual</title>
+    
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0f0f12; color: #e1e1e6; text-align: center; padding: 20px; }
+        .container { max-width: 650px; margin: 20px auto; background: #191920; padding: 35px; border-radius: 16px; border: 1px solid #292935; }
+        .iq-badge { font-size: 65px; font-weight: 900; color: #00adb5; margin: 10px 0; text-shadow: 0 0 20px rgba(0,173,181,0.4); }
+        .logros-container { display: flex; justify-content: center; gap: 15px; margin: 20px 0; }
+        .badge-logro { padding: 10px 15px; background: #0f0f12; border-radius: 8px; font-size: 13px; border: 1px solid #292935; opacity: 0.3; filter: grayscale(100%); transition: all 0.5s ease; }
+        .badge-logro.desbloqueado { opacity: 1; filter: grayscale(0%); border-color: #ff872c; color: #ff872c; font-weight: bold; animation: pop 0.4s ease-out; }
+        @keyframes pop { 0% { transform: scale(0.8); } 100% { transform: scale(1); } }
+        .resumen-metrica { background: #0f0f12; padding: 15px; border-radius: 10px; margin-bottom: 25px; border: 1px solid #23232f; font-size: 14px; color: #a8a8b3; }
+        .review-card { background: #0f0f12; border: 1px solid #23232f; border-left: 4px solid #ff4a4a; text-align: left; padding: 15px; margin-bottom: 12px; border-radius: 0 8px 8px 0; font-size: 14px; }
+        .review-card.correcta { border-left-color: #00adb5; }
+        .tag { display: inline-block; padding: 3px 8px; font-size: 11px; font-weight: bold; border-radius: 4px; margin-bottom: 5px; text-transform: uppercase; }
+        .tag-ok { background: rgba(0,173,181,0.1); color: #00adb5; }
+        .tag-err { background: rgba(255,74,74,0.1); color: #ff4a4a; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2 style="margin-bottom: 5px;">Análisis de Desempeño Cognitivo</h2>
+        <p style="color: #7c7c8a; margin: 0; font-size: 14px;">Evaluación generada para el usuario: <strong>{{ nickname }}</strong></p>
+
+        <div class="iq-badge" id="val_iq">--</div>
+        <p style="font-weight: bold; color: #fff; font-size: 18px; margin: 5px 0;" id="lbl_rango">Calculando Inteligencia...</p>
+        
+        <div class="logros-container">
+            <div class="badge-logro" id="logro_1">⚡ Destello Mental</div>
+            <div class="badge-logro" id="logro_2">🎯 Precisión Perfecta</div>
+        </div>
+
+        <div class="resumen-metrica">
+            Métricas de ejecución: <strong>{{ puntaje }} puntos globales</strong> obtenidos.<br>
+            <span style="font-size: 12px; color: #7c7c8a;">Base aciertos: {{ base }} pts | Bono de velocidad computado: +{{ bono }} pts (Tiempo empleado: {{ tiempo }}s)</span>
+        </div>
+
+        <a id="btnShareIQ" href="#" target="_blank" style="display:block; background:#25d366; color:white; padding:16px; text-decoration:none; border-radius:8px; font-weight:bold; margin:25px 0;">
+            📢 COMPARTIR MI CERTIFICADO
+        </a>
+
+        <h3 style="text-align: left; margin-top: 35px; border-bottom: 1px solid #292935; padding-bottom: 10px;">📋 Revisión Analítica de Respuestas</h3>
+        {% for r in revision %}
+        <div class="review-card {% if r.es_correcta %}correcta{% endif %}">
+            <span class="tag {% if r.es_correcta %}tag-ok{% else %}tag-err{% endif %}">
+                {% if r.es_correcta %}Correcta (+20 pts){% else %}Incorrecta{% endif %}
+            </span>
+            <div style="font-weight: bold; color: white; margin-bottom: 4px;">{{ r.pregunta }}</div>
+            <div style="color: #a8a8b3;">Tu respuesta: <span style="color: #e1e1e6;">{{ r.elegida }}</span></div>
+            {% if not r.es_correcta %}
+            <div style="color: #a8a8b3;">Respuesta correcta: <span style="color: #00adb5; font-weight: bold;">{{ r.correcta }}</span></div>
+            {% endif %}
+            <div style="font-size: 12px; color: #7c7c8a; margin-top: 8px; background: #191920; padding: 8px; border-radius: 4px;">
+                ℹ️ <strong>Explicación:</strong> {{ r.explicacion }}
+            </div>
+        </div>
+        {% endfor %}
+
+        <br>
+        <a href="/" style="color:#a8a8b3; text-decoration:none; font-size:14px;">← Volver al centro</a>
+    </div>
+
+    <script>
+        let pts = {{ puntaje }};
+        let segs = {{ tiempo }};
+        
+        let iqEstimado = 75;
+        let rangoText = "Población Estándar";
+
+        if (pts >= 90) {
+            iqEstimado = Math.floor(Math.random() * (160 - 145 + 1)) + 145;
+            rangoText = "Terence Tao Rango (Genio de Élite)";
+        } else if (pts >= 70) {
+            iqEstimado = Math.floor(Math.random() * (144 - 125 + 1)) + 125;
+            rangoText = "Albert Einstein Rango (Mente Extraordinaria)";
+        } else if (pts >= 50) {
+            iqEstimado = Math.floor(Math.random() * (124 - 105 + 1)) + 105;
+            rangoText = "Elon Musk Rango (Inteligencia Avanzada)";
+        } else {
+            iqEstimado = Math.floor(Math.random() * (104 - 75 + 1)) + 75;
+            rangoText = "Mente Promedio Estándar";
+        }
+
+        document.getElementById('val_iq').innerText = iqEstimado;
+        document.getElementById('lbl_rango').innerText = rangoText;
+
+        if (segs < 120 && pts > 30) document.getElementById('logro_1').classList.add('desbloqueado');
+        if (pts >= 100) document.getElementById('logro_2').classList.add('desbloqueado');
+
+        // Link dinámico para WhatsApp
+        let currentUrl = window.location.origin;
+        let text = "¡Rompí el test de IQ en MindLabs! Mi estimado cognitivo es de " + iqEstimado + " puntos (" + rangoText + "). 🧠 Reta tu mente aquí: " + currentUrl;
+        document.getElementById('btnShareIQ').href = "https://api.whatsapp.com/send?text=" + encodeURIComponent(text);
+    </script>
+</body>
+</html>

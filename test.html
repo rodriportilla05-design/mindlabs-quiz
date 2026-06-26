@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧠 MindLabs - Diagnóstico en Curso</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0f0f12; color: #e1e1e6; margin: 0; padding: 20px; }
+        .container { max-width: 650px; margin: 0 auto; background: #191920; padding: 30px; border-radius: 16px; border: 1px solid #292935; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        
+        /* Barra Superior Dinámica */
+        .meta-header { display: flex; justify-content: space-between; align-items: center; background: #0f0f12; padding: 12px 20px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #23232f; font-size: 14px; }
+        #lbl_streak { color: #ff872c; font-weight: bold; transition: transform 0.2s ease; display: inline-block; }
+        #lbl_timer { color: #ff4a4a; font-weight: bold; }
+
+        /* Barra de Progreso Global */
+        .progress-container { width: 100%; background: #0f0f12; height: 8px; border-radius: 4px; margin-bottom: 30px; overflow: hidden; border: 1px solid #23232f; }
+        .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #00adb5, #00f2fe); transition: width 0.3s ease; }
+
+        /* Tarjetas de Preguntas */
+        .question-card { background: #13131a; border: 1px solid #23232f; border-radius: 12px; padding: 25px; margin-bottom: 25px; text-align: left; transition: 0.3s; }
+        .question-card.respondida { border-color: #00adb5; background: #151b24; }
+        .question-text { font-size: 16px; font-weight: 600; line-height: 1.5; margin-bottom: 18px; color: white; }
+
+        /* Opciones de Respuesta */
+        .options-grid { display: flex; flex-direction: column; gap: 10px; }
+        .opc-label { background: #0f0f12; border: 2px solid #23232f; padding: 14px; border-radius: 8px; cursor: pointer; font-size: 15px; display: flex; align-items: center; transition: 0.2s; position: relative; }
+        .opc-label:hover { border-color: #555; background: #16161f; }
+        .opc-label input[type="radio"] { display: none; }
+        
+        /* Estado Activo (Estilo Kahoot/Quizizz) */
+        .opc-label.activa { border-color: #00adb5; background: rgba(0, 173, 181, 0.1); font-weight: 600; color: #00adb5; }
+        .opc-label.activa::after { content: "✓"; position: absolute; right: 20px; font-size: 18px; color: #00adb5; }
+
+        .btn-submit { background: #00adb5; color: white; border: none; padding: 16px 30px; font-size: 18px; font-weight: bold; border-radius: 8px; cursor: pointer; width: 100%; transition: 0.3s; margin-top: 15px; box-shadow: 0 4px 15px rgba(0,173,181,0.3); }
+        .btn-submit:hover { background: #008c95; transform: translateY(-2px); }
+        .btn-submit:disabled { background: #292935; color: #7c7c8a; cursor: not-allowed; box-shadow: none; transform: none; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- 📊 Barra superior con racha y tiempo -->
+        <div class="meta-header">
+            <span>{{ avatar }} <strong>{{ nickname }}</strong></span>
+            <span id="lbl_streak">🔥 Racha: 0</span>
+            <span id="lbl_timer">Tiempo: 00:00</span>
+        </div>
+
+        <!-- 🏎️ Barra de progreso visual -->
+        <div class="progress-container">
+            <div class="progress-bar" id="barra_progreso"></div>
+        </div>
+
+        <form id="quizForm" action="/test" method="POST">
+            <!-- Datos ocultos para el backend -->
+            <input type="hidden" name="nickname" value="{{ nickname }}">
+            <input type="hidden" name="avatar" value="{{ avatar }}">
+            <input type="hidden" name="tipo_test" value="{{ tipo_test }}">
+            <input type="hidden" name="codigo_aula" value="{{ codigo_aula }}">
+            <input type="hidden" name="start_time" value="{{ start_time }}">
+
+            <!-- Renderizado dinámico de preguntas enviado desde Flask -->
+            {% for p in preguntas %}
+            <div class="question-card" id="bloque_{{ p.id }}">
+                <div class="question-text">{{ loop.index }}. {{ p.pregunta }}</div>
+                <div class="options-grid">
+                    {% for opcion in p.opciones %}
+                    <label class="opc-label" onclick="marcarOpcion(this, '{{ p.id }}')">
+                        <input type="radio" name="pregunta_{{ p.id }}" value="{{ opcion }}" required>
+                        {{ opcion }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+
+            <button type="submit" class="btn-submit" id="btn_enviar">ENVIAR DIAGNÓSTICO</button>
+        </form>
+    </div>
+
+    <!-- 🎹 Sintetizador de audio nativo (Genera tonos de retroalimentación sin usar archivos .mp3) -->
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function reproducirTonoClick() {
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // Nota Re5 rápida
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.1);
+            } catch(e) {}
+        }
+
+        // Lógica de interacción y cálculo de rachas (Fórmula Duolingo)
+        let rachaActual = 0;
+        const totalPreguntas = {{ preguntas|length }};
+
+        function marcarOpcion(elemento, preguntaId) {
+            reproducirTonoClick();
+
+            const bloque = document.getElementById(`bloque_${preguntaId}`);
+            
+            // Si la tarjeta no estaba respondida todavía, incrementamos racha de actividad
+            if (!bloque.classList.contains('respondida')) {
+                rachaActual++;
+                const streakLbl = document.getElementById('lbl_streak');
+                streakLbl.innerText = `🔥 Racha: ${rachaActual}`;
+                
+                // Animación pop de dopamina
+                streakLbl.style.transform = "scale(1.3) rotate(-5deg)";
+                setTimeout(() => {
+                    streakLbl.style.transform = "scale(1) rotate(0deg)";
+                }, 200);
+            }
+            
+            // Quitar clase activa a las hermanas y ponérsela a la clickeada
+            bloque.querySelectorAll('.opc-label').forEach(el => el.classList.remove('activa'));
+            elemento.classList.add('activa');
+            bloque.classList.add('respondida');
+            
+            actualizarBarraProgreso();
+        }
+
+        function actualizarBarraProgreso() {
+            const respondidas = document.querySelectorAll('.question-card.respondida').length;
+            const porcentaje = (respondidas / totalPreguntas) * 100;
+            document.getElementById('barra_progreso').style.width = `${porcentaje}%`;
+        }
+
+        // ⏱️ Cronómetro ascendente en tiempo real (Formato MM:SS)
+        const startTime = parseFloat("{{ start_time }}") * 1000;
+        setInterval(() => {
+            const ahora = Date.now();
+            const diferenciaSegundos = Math.floor((ahora - startTime) / 1000);
+            
+            const minutos = String(Math.floor(diferenciaSegundos / 60)).padStart(2, '0');
+            const segundos = String(diferenciaSegundos % 60).padStart(2, '0');
+            
+            document.getElementById('lbl_timer').innerText = `Tiempo: ${minutos}:${segundos}`;
+        }, 1000);
+
+        // Bloqueo de re-envío para evitar duplicados molestos
+        document.getElementById('quizForm').addEventListener('submit', function() {
+            document.getElementById('btn_enviar').disabled = true;
+            document.getElementById('btn_enviar').innerText = "PROCESANDO MATRIZ...";
+        });
+    </script>
+</body>
+</html>
